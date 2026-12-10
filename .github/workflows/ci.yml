@@ -6,12 +6,13 @@ on:
     branches: [main]
 
 jobs:
+
   mongo-init:
     runs-on: ubuntu-latest
 
     services:
       mongodb:
-        image: mongo:latest
+        image: mongo:7
         ports:
           - 27017:27017
 
@@ -22,24 +23,35 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
-      - name: Waiting for MongoDB to be ready
+      - name: Install Backend Dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Wait for MongoDB
         run: |
           until nc -z localhost 27017; do
             echo "Waiting for MongoDB..."
             sleep 2
           done
-          echo "MongoDB is up"
+          echo "MongoDB is ready"
 
-      - name: Seed MongoDB
+      - name: Test MongoDB Connection
         working-directory: ./backend
+        env:
+          MONGO_URI: mongodb://localhost:27017/mern_test
         run: |
-          npm install
-          node db.js
+          node --input-type=module -e "import connectDB from './config/db.js'; await connectDB(); const mongoose = (await import('mongoose')).default; await mongoose.disconnect();"
 
   test:
     runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
 
     steps:
       - name: Checkout Repository
@@ -48,12 +60,22 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
-      - name: Install Dependencies for Backend
+      - name: Install Backend Dependencies
         working-directory: ./backend
-        run: npm install
+        run: npm ci
 
-      - name: Running Backend Tests
+      - name: Wait for MongoDB
+        run: |
+          until nc -z localhost 27017; do
+            echo "Waiting for MongoDB..."
+            sleep 2
+          done
+          echo "MongoDB is ready"
+
+      - name: Run Backend Tests
         working-directory: ./backend
+        env:
+          TEST_MONGO_URI: mongodb://localhost:27017/mern_test
         run: npm test
