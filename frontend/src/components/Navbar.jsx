@@ -15,7 +15,7 @@ export default function Navbar() {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              TaskFlow
+              TaskFlow Kabir
             </h1>
             <p className="text-xs text-slate-500">MERN Stack Todo Manager</p>
           </div>
